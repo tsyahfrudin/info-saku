@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../shared/widgets/status_widgets.dart';
+import '../../domain/entities/obligation_entity.dart';
+import '../../domain/entities/obligation_enums.dart';
+import '../providers/obligations_stream_provider.dart';
+import '../widgets/obligation_ui.dart';
+
+enum _ObligationFilter {
+  all('Semua', null),
+  bill('Tagihan', ObligationType.bill),
+  debt('Hutang', ObligationType.debt),
+  receivable('Piutang', ObligationType.receivable);
+
+  const _ObligationFilter(this.label, this.type);
+  final String label;
+  final ObligationType? type;
+}
+
+class ObligationsPage extends ConsumerStatefulWidget {
+  const ObligationsPage({super.key});
+
+  @override
+  ConsumerState<ObligationsPage> createState() => _ObligationsPageState();
+}
+
+class _ObligationsPageState extends ConsumerState<ObligationsPage> {
+  var _filter = _ObligationFilter.all;
+
+  @override
+  Widget build(BuildContext context) {
+    final obligationsAsync =
+        ref.watch(obligationsStreamProvider(_filter.type));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Tagihan & Kewajiban'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: 'Tambah kewajiban',
+            onPressed: () => context.push('/obligations/add'),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: SegmentedButton<_ObligationFilter>(
+                segments: _ObligationFilter.values
+                    .map(
+                      (f) => ButtonSegment(
+                        value: f,
+                        label: Text(f.label),
+                      ),
+                    )
+                    .toList(),
+                selected: {_filter},
+                onSelectionChanged: (selection) {
+                  setState(() => _filter = selection.first);
+                },
+              ),
+            ),
+          ),
+          Expanded(
+            child: obligationsAsync.when(
+              loading: () => const SharedLoading(),
+              error: (error, _) => SharedErrorView(
+                error: error,
+                onRetry: () => ref.invalidate(obligationsStreamProvider(_filter.type)),
+              ),
+              data: (obligations) {
+                if (obligations.isEmpty) {
+                  return SharedEmptyState(
+                    icon: Icons.event_note,
+                    title: 'Belum ada kewajiban',
+                    subtitle: 'Catat tagihan, hutang, atau piutang',
+                    action: FilledButton.icon(
+                      onPressed: () => context.push('/obligations/add'),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Tambah Kewajiban'),
+                    ),
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 24, top: 4),
+                  itemCount: obligations.length,
+                  itemBuilder: (context, index) =>
+                      _ObligationTile(obligation: obligations[index]),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ObligationTile extends ConsumerWidget {
+  const _ObligationTile({required this.obligation});
+
+  final ObligationEntity obligation;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final typeColor = ObligationTypeUi.color(obligation.type);
+    final status = obligation.effectiveStatus;
+    final statusColor = ObligationStatusUi.color(status);
+    final dueText = obligation.dueDate == null
+        ? 'Tanpa jatuh tempo'
+        : 'Jatuh tempo: ${DateFormat('d MMM yyyy').format(obligation.dueDate!)}';
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: ListTile(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: typeColor.withValues(alpha: 0.4)),
+        ),
+        leading: CircleAvatar(
+          backgroundColor: typeColor.withValues(alpha: 0.15),
+          child: Icon(ObligationTypeUi.icon(obligation.type), color: typeColor),
+        ),
+        title: Text(obligation.name),
+        subtitle: Text(dueText, style: Theme.of(context).textTheme.bodySmall),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              obligation.amountFormatted,
+              style: TextStyle(color: typeColor, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 2),
+            _StatusChip(status: status, color: statusColor),
+          ],
+        ),
+        onTap: () => context.push('/obligations/${obligation.id}'),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.status, required this.color});
+
+  final ObligationStatus status;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(ObligationStatusUi.icon(status), size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            ObligationStatusUi.label(status),
+            style: TextStyle(fontSize: 11, color: color),
+          ),
+        ],
+      ),
+    );
+  }
+}
