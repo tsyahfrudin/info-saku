@@ -7,6 +7,7 @@ import '../../domain/entities/category_entity.dart';
 import '../../domain/usecases/delete_category.dart';
 import '../providers/categories_stream_provider.dart';
 import '../providers/category_providers.dart';
+import '../widgets/category_icon_data.dart';
 import '../widgets/category_type_ui.dart';
 
 class CategoriesPage extends ConsumerWidget {
@@ -165,7 +166,7 @@ class _CategoryTile extends StatelessWidget {
         leading: CircleAvatar(
           backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.12),
           child: Icon(
-            Icons.label_outline,
+            CategoryIconData.orFallback(category.icon, Icons.label_outline),
             color: theme.colorScheme.primary,
           ),
         ),

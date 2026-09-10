@@ -143,7 +143,7 @@ class _ObligationTile extends ConsumerWidget {
             _StatusChip(status: status, color: statusColor),
           ],
         ),
-        onTap: () => context.push('/obligations/${obligation.id}'),
+        onTap: () => context.push('/obligations/${obligation.id}', extra: obligation),
       ),
     );
   }

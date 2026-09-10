@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/database/enums/account_type.dart';
 import '../../domain/entities/category_entity.dart';
 import '../providers/category_providers.dart';
+import '../widgets/category_icon_data.dart';
 import '../widgets/category_type_ui.dart';
+import '../widgets/icon_picker_widget.dart';
 
 class CategoryFormPage extends ConsumerStatefulWidget {
   const CategoryFormPage({
@@ -25,6 +27,7 @@ class _CategoryFormPageState extends ConsumerState<CategoryFormPage> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late CategoryType _type;
+  late String? _selectedIcon;
   bool _isSaving = false;
 
   @override
@@ -32,6 +35,7 @@ class _CategoryFormPageState extends ConsumerState<CategoryFormPage> {
     super.initState();
     _nameController = TextEditingController(text: widget.category?.name ?? '');
     _type = widget.category?.type ?? CategoryType.expense;
+    _selectedIcon = widget.category?.icon;
   }
 
   @override
@@ -51,13 +55,13 @@ class _CategoryFormPageState extends ConsumerState<CategoryFormPage> {
         await repository.updateCategory(
           id: widget.category!.id,
           name: _nameController.text.trim(),
-          icon: null,
+          icon: _selectedIcon,
         );
       } else {
         await repository.createCategory(
           name: _nameController.text.trim(),
           type: _type,
-          icon: null,
+          icon: _selectedIcon,
         );
       }
       if (mounted) context.pop();
@@ -96,6 +100,32 @@ class _CategoryFormPageState extends ConsumerState<CategoryFormPage> {
                   return 'Nama kategori wajib diisi';
                 }
                 return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: Theme.of(context).colorScheme.outline),
+              ),
+              leading: CircleAvatar(
+                backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+                child: Icon(
+                  CategoryIconData.orFallback(_selectedIcon, Icons.label_outline),
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              title: const Text('Ikon kategori'),
+              subtitle: Text(
+                _selectedIcon != null ? 'Tap untuk mengganti' : 'Tap untuk memilih ikon',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                final picked = await showIconPicker(
+                  context: context,
+                  currentIcon: _selectedIcon,
+                );
+                if (mounted) setState(() => _selectedIcon = picked);
               },
             ),
             if (!widget.isEditing) ...[

@@ -141,7 +141,7 @@ class _TransactionTile extends ConsumerWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        onTap: () => context.push('/transactions/${transaction.id}'),
+        onTap: () => context.push('/transactions/${transaction.id}', extra: transaction),
       ),
     );
   }

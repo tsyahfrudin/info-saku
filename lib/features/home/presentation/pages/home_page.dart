@@ -352,7 +352,7 @@ class _ObligationTile extends ConsumerWidget {
           obligation.amountFormatted,
           style: TextStyle(color: color, fontWeight: FontWeight.w700),
         ),
-        onTap: () => context.push('/obligations/${obligation.id}'),
+        onTap: () => context.push('/obligations/${obligation.id}', extra: obligation),
       ),
     );
   }
@@ -424,7 +424,7 @@ class _RecentTile extends ConsumerWidget {
           transaction.amountFormatted,
           style: TextStyle(color: color, fontWeight: FontWeight.w700),
         ),
-        onTap: () => context.push('/transactions/${transaction.id}'),
+        onTap: () => context.push('/transactions/${transaction.id}', extra: transaction),
       ),
     );
   }
