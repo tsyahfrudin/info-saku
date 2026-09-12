@@ -15,6 +15,9 @@ class TransactionsDao {
 
   Stream<List<TransactionDetail>> watchWithDetails({
     List<String>? types,
+    int? accountId,
+    DateTime? start,
+    DateTime? end,
     int? limit,
   }) {
     final query = db.select(db.transactions).join([
@@ -31,6 +34,15 @@ class TransactionsDao {
 
     if (types != null && types.isNotEmpty) {
       query.where(db.transactions.type.isIn(types));
+    }
+    if (accountId != null) {
+      query.where(db.transactions.accountId.equals(accountId));
+    }
+    if (start != null) {
+      query.where(db.transactions.transactionDate.isBiggerOrEqualValue(start));
+    }
+    if (end != null) {
+      query.where(db.transactions.transactionDate.isSmallerThanValue(end));
     }
     if (limit != null) {
       query.limit(limit);

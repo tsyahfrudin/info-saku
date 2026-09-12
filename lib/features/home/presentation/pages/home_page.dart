@@ -401,7 +401,7 @@ class _RecentTransactions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final transactionsAsync = ref.watch(transactionsStreamProvider(null));
+    final transactionsAsync = ref.watch(transactionsStreamProvider(const TransactionFilter()));
 
     return transactionsAsync.when(
       loading: () => const Padding(
@@ -409,7 +409,7 @@ class _RecentTransactions extends ConsumerWidget {
         child: SharedLoading(),
       ),
       error: (error, _) =>
-          SharedErrorView(error: error, onRetry: () => ref.invalidate(transactionsStreamProvider(null))),
+          SharedErrorView(error: error, onRetry: () => ref.invalidate(transactionsStreamProvider(const TransactionFilter()))),
       data: (transactions) {
         if (transactions.isEmpty) {
           return const Padding(
@@ -440,6 +440,10 @@ class _RecentTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final color = TransactionTypeUi.color(transaction.type);
     final date = DateFormat('d MMM').format(transaction.transactionDate);
+    final title =
+        (transaction.note != null && transaction.note!.trim().isNotEmpty)
+            ? transaction.note!
+            : (transaction.categoryName ?? transaction.typeLabel);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -453,9 +457,9 @@ class _RecentTile extends ConsumerWidget {
             size: 20,
           ),
         ),
-        title: Text(transaction.categoryName ?? transaction.typeLabel),
+        title: Text(title),
         subtitle: Text(
-          '${transaction.accountName} · $date',
+          '${transaction.accountName} · ${transaction.typeLabel} · $date',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         trailing: Text(

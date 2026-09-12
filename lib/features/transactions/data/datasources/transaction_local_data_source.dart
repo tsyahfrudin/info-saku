@@ -12,10 +12,16 @@ class TransactionLocalDataSource {
 
   Stream<List<TransactionDetail>> watchDetails({
     TransactionType? type,
+    int? accountId,
+    int? year,
+    int? month,
     int? limit,
   }) {
     return _daos.transactions.watchWithDetails(
       types: _typesFor(type),
+      accountId: accountId,
+      start: _startOfPeriod(year, month),
+      end: _endOfPeriod(year, month),
       limit: limit,
     );
   }
@@ -61,6 +67,18 @@ class TransactionLocalDataSource {
       case TransactionType.initialBalance:
         return [TransactionType.initialBalance.value];
     }
+  }
+
+  DateTime? _startOfPeriod(int? year, int? month) {
+    if (year == null) return null;
+    final firstMonth = month ?? 1;
+    return DateTime(year, firstMonth, 1);
+  }
+
+  DateTime? _endOfPeriod(int? year, int? month) {
+    if (year == null) return null;
+    final firstMonth = month ?? 1;
+    return DateTime(year, firstMonth + 1, 1);
   }
 }
 

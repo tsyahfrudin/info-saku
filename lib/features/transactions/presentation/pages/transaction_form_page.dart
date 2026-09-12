@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,11 +7,14 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/database/enums/account_type.dart';
+import '../../../../core/notification/notification_providers.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../accounts/domain/entities/account_entity.dart';
 import '../../../accounts/presentation/providers/accounts_stream_provider.dart';
 import '../../../categories/domain/entities/category_entity.dart';
 import '../../../categories/presentation/providers/categories_stream_provider.dart';
+import '../../../obligations/domain/entities/obligation_entity.dart';
+import '../../../obligations/presentation/providers/obligation_providers.dart';
 import '../../domain/entities/transaction_entity.dart';
 import '../providers/transaction_providers.dart';
 
@@ -17,9 +22,14 @@ class TransactionFormPage extends ConsumerStatefulWidget {
   const TransactionFormPage({
     super.key,
     this.transaction,
+    this.obligationToSettle,
   });
 
   final TransactionEntity? transaction;
+
+  /// Kewajiban yang ditandai dibayar saat transaksi berhasil disimpan.
+  /// Form terisi otomatis dari data kewajiban, user masih bisa mengubahnya.
+  final ObligationEntity? obligationToSettle;
 
   bool get isEditing => transaction != null;
 
@@ -42,16 +52,28 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
   void initState() {
     super.initState();
     final transaction = widget.transaction;
-    _type = transaction == null ? TransactionType.expense : transaction.type;
+    final obligation = widget.obligationToSettle;
+    _type = transaction == null
+        ? (obligation?.isReceivable == true
+            ? TransactionType.income
+            : TransactionType.expense)
+        : transaction.type;
     _amountController = TextEditingController(
       text: transaction == null
-          ? ''
+          ? (obligation == null ? '' : _formatAmount(obligation.amount))
           : _formatAmount(transaction.amount),
     );
-    _noteController = TextEditingController(text: transaction?.note ?? '');
+    _noteController = TextEditingController(
+      text: transaction?.note ?? obligation?.name ?? '',
+    );
     _account = null;
     _category = null;
-    _date = transaction?.transactionDate ?? DateTime.now();
+    final obligationDate = obligation?.dueDate;
+    final now = DateTime.now();
+    _date = transaction?.transactionDate ??
+        (obligationDate != null && obligationDate.isAfter(now)
+            ? obligationDate
+            : now);
   }
 
   @override
@@ -119,6 +141,13 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
               ? null
               : _noteController.text.trim(),
         );
+        final settledObligation = widget.obligationToSettle;
+        if (settledObligation != null) {
+          await ref
+              .read(obligationRepositoryProvider)
+              .markPaid(settledObligation.id);
+          unawaited(ref.read(reminderCoordinatorProvider).syncAll());
+        }
       }
       if (mounted) context.pop();
     } catch (e) {

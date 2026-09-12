@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/status_widgets.dart';
 import '../../domain/entities/transfer_entity.dart';
 import '../providers/transfers_stream_provider.dart';
@@ -42,7 +43,7 @@ class TransfersPage extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         tooltip: 'Tambah transfer',
         onPressed: () => context.push('/transfers/add'),
-        child: const Icon(Icons.swap_horiz),
+        child: const Icon(Icons.add),
       ),
     );
   }
@@ -73,14 +74,15 @@ class _TransferTile extends ConsumerWidget {
         ),
         subtitle: Text(date, style: Theme.of(context).textTheme.bodySmall),
         trailing: Text(
-          transfer.amountFormatted,
+          CurrencyFormatter.format(transfer.amount),
           style: const TextStyle(
             color: AppColors.secondary,
             fontWeight: FontWeight.w700,
             fontSize: 18,
           ),
         ),
-        onTap: () => context.push('/transfers/${transfer.id}'),
+        onTap: () =>
+            context.push('/transfers/${transfer.id}', extra: transfer),
       ),
     );
   }

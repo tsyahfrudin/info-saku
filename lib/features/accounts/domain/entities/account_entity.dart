@@ -37,4 +37,12 @@ class AccountEntity {
       balance: balance ?? this.balance,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return other is AccountEntity && other.id == id;
+  }
+
+  @override
+  int get hashCode => id.hashCode;
 }

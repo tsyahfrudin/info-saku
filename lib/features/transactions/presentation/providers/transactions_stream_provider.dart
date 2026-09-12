@@ -4,8 +4,46 @@ import '../../../../core/database/enums/account_type.dart';
 import '../../domain/entities/transaction_entity.dart';
 import 'transaction_providers.dart';
 
+class TransactionFilter {
+  const TransactionFilter({
+    this.type,
+    this.accountId,
+    this.year,
+    this.month,
+  });
+
+  final TransactionType? type;
+  final int? accountId;
+  final int? year;
+  final int? month;
+
+  TransactionFilter copyWith({
+    TransactionType? type,
+    bool clearType = false,
+    int? accountId,
+    bool clearAccount = false,
+    int? year,
+    bool clearYear = false,
+    int? month,
+    bool clearMonth = false,
+  }) {
+    return TransactionFilter(
+      type: clearType ? null : (type ?? this.type),
+      accountId: clearAccount ? null : (accountId ?? this.accountId),
+      year: clearYear ? null : (year ?? this.year),
+      month: clearMonth ? null : (month ?? this.month),
+    );
+  }
+}
+
 final transactionsStreamProvider =
-    StreamProvider.family<List<TransactionEntity>, TransactionType?>((ref, type) {
+    StreamProvider.family<List<TransactionEntity>, TransactionFilter>(
+        (ref, filter) {
   final repository = ref.watch(transactionRepositoryProvider);
-  return repository.watchTransactions(type: type);
+  return repository.watchTransactions(
+    type: filter.type,
+    accountId: filter.accountId,
+    year: filter.year,
+    month: filter.month,
+  );
 });

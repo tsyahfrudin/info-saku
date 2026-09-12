@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:infosaku/core/database/app_database.dart';
 import 'package:infosaku/core/database/dao_set.dart';
@@ -7,8 +9,64 @@ class AccountLocalDataSource {
   AccountLocalDataSource(this._daoSet);
   final DaoSet _daoSet;
 
+  /// Emits daftar akun, diperbarui saat data akun/transaksi/transfer berubah
+  /// sehingga saldo akun selalu realtime.
   Stream<List<Account>> watchAccounts({bool onlyActive = false}) {
-    return _daoSet.accounts.watchAll(onlyActive: onlyActive);
+    return _watchAggregate(
+      sources: [
+        _daoSet.accounts.watchAll(onlyActive: onlyActive),
+        _daoSet.db.select(_daoSet.db.transactions).watch(),
+        _daoSet.db.select(_daoSet.db.transfers).watch(),
+      ],
+      compute: () => _daoSet.accounts.getAll(onlyActive: onlyActive),
+    );
+  }
+
+  /// Menggabungkan beberapa stream "sinyal perubahan" lalu menghitung ulang
+  /// daftar akun (menggantikan StreamGroup yang tak tersedia).
+  static Stream<T> _watchAggregate<T>({
+    required List<Stream<Object?>> sources,
+    required Future<T> Function() compute,
+  }) {
+    late final StreamController<T> controller;
+    late final List<StreamSubscription<Object?>> subscriptions;
+
+    Future<void> emit() async {
+      try {
+        if (!controller.isClosed) {
+          controller.add(await compute());
+        }
+      } catch (error, stackTrace) {
+        if (!controller.isClosed) {
+          controller.addError(error, stackTrace);
+        }
+      }
+    }
+
+    controller = StreamController<T>(
+      onListen: () {
+        subscriptions = sources
+            .map(
+              (source) => source.listen(
+                (_) => emit(),
+                onError: (Object error, StackTrace stackTrace) {
+                  if (!controller.isClosed) {
+                    controller.addError(error, stackTrace);
+                  }
+                },
+              ),
+            )
+            .toList();
+        emit();
+      },
+      onCancel: () {
+        for (final subscription in subscriptions) {
+          subscription.cancel();
+        }
+      },
+    );
+
+    return controller.stream;
   }
 
   Future<List<Account>> getAccounts({bool onlyActive = false}) {

@@ -4,6 +4,9 @@ import '../entities/transaction_entity.dart';
 abstract class TransactionRepository {
   Stream<List<TransactionEntity>> watchTransactions({
     TransactionType? type,
+    int? accountId,
+    int? year,
+    int? month,
     int? limit,
   });
 

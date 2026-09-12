@@ -105,7 +105,11 @@ abstract final class AppRouter {
                 routes: [
                   GoRoute(
                     path: 'add',
-                    builder: (context, state) => const TransactionFormPage(),
+                    builder: (context, state) {
+                      return TransactionFormPage(
+                        obligationToSettle: state.extra as ObligationEntity?,
+                      );
+                    },
                   ),
                   GoRoute(
                     path: 'edit/:id',

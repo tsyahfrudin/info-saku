@@ -147,16 +147,8 @@ class ObligationDetailPage extends ConsumerWidget {
           if (!obligation.isPaid) ...[
             const SizedBox(height: 16),
             FilledButton.icon(
-              onPressed: () async {
-                await ref
-                    .read(obligationRepositoryProvider)
-                    .markPaid(obligation.id);
-                unawaited(ref.read(reminderCoordinatorProvider).syncAll());
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Kewajiban ditandai dibayar')),
-                  );
-                }
+              onPressed: () {
+                context.push('/transactions/add', extra: obligation);
               },
               icon: const Icon(Icons.check_circle_outline),
               label: const Padding(

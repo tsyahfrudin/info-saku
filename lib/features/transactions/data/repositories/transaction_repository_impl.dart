@@ -12,10 +12,13 @@ class TransactionRepositoryImpl implements TransactionRepository {
   @override
   Stream<List<TransactionEntity>> watchTransactions({
     TransactionType? type,
+    int? accountId,
+    int? year,
+    int? month,
     int? limit,
   }) {
     return _dataSource
-        .watchDetails(type: type, limit: limit)
+        .watchDetails(type: type, accountId: accountId, year: year, month: month, limit: limit)
         .map((rows) => rows.map(_mapDetail).toList());
   }
 
