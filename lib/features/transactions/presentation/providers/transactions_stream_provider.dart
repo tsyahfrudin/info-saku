@@ -34,6 +34,18 @@ class TransactionFilter {
       month: clearMonth ? null : (month ?? this.month),
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return other is TransactionFilter &&
+        other.type == type &&
+        other.accountId == accountId &&
+        other.year == year &&
+        other.month == month;
+  }
+
+  @override
+  int get hashCode => Object.hash(type, accountId, year, month);
 }
 
 final transactionsStreamProvider =
