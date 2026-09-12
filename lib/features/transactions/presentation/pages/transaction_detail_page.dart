@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../domain/entities/transaction_entity.dart';
 import '../providers/transaction_providers.dart';
 import '../widgets/transaction_type_ui.dart';
@@ -63,7 +64,7 @@ class TransactionDetailPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    transaction.amountFormatted,
+                    '${transaction.isIncome || transaction.isInitialBalance ? '+' : '-'}${CurrencyFormatter.format(transaction.amount)}',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                           color: color,
                           fontWeight: FontWeight.w800,

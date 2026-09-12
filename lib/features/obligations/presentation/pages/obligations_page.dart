@@ -38,13 +38,11 @@ class _ObligationsPageState extends ConsumerState<ObligationsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Tagihan & Kewajiban'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            tooltip: 'Tambah kewajiban',
-            onPressed: () => context.push('/obligations/add'),
-          ),
-        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.push('/obligations/add'),
+        tooltip: 'Tambah kewajiban',
+        child: const Icon(Icons.add),
       ),
       body: Column(
         children: [
@@ -82,11 +80,6 @@ class _ObligationsPageState extends ConsumerState<ObligationsPage> {
                     icon: Icons.event_note,
                     title: 'Belum ada kewajiban',
                     subtitle: 'Catat tagihan, hutang, atau piutang',
-                    action: FilledButton.icon(
-                      onPressed: () => context.push('/obligations/add'),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Tambah Kewajiban'),
-                    ),
                   );
                 }
                 return ListView.builder(
@@ -136,8 +129,12 @@ class _ObligationTile extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              obligation.amountFormatted,
-              style: TextStyle(color: typeColor, fontWeight: FontWeight.w700),
+              '${obligation.isReceivable ? '+' : '-'}Rp ${_format(obligation.amount)}',
+              style: TextStyle(
+                color: typeColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+              ),
             ),
             const SizedBox(height: 2),
             _StatusChip(status: status, color: statusColor),
@@ -176,4 +173,12 @@ class _StatusChip extends StatelessWidget {
       ),
     );
   }
+}
+
+String _format(double value) {
+  return NumberFormat.currency(
+    locale: 'id',
+    symbol: '',
+    decimalDigits: value == value.roundToDouble() ? 0 : 2,
+  ).format(value).trim();
 }

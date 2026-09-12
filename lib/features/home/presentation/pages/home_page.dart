@@ -23,13 +23,29 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('InfoSaku'),
+        title: Text.rich(
+          TextSpan(
+            style: const TextStyle(fontWeight: FontWeight.bold),
+            children: [
+              const TextSpan(
+                text: 'Info',
+                style: TextStyle(color: Colors.black),
+              ),
+              TextSpan(text: 'Saku', style: TextStyle(color: AppColors.primary)),
+            ],
+          ),
+        ),
         leading: Padding(
           padding: const EdgeInsets.all(10),
           child: ClipOval(
             child: Image.asset('assets/infosaku-icon.png', fit: BoxFit.cover),
           ),
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.push('/transactions/add'),
+        tooltip: 'Tambah transaksi',
+        child: const Icon(Icons.add),
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
@@ -89,6 +105,7 @@ class _BalanceCard extends ConsumerWidget {
             'Total Saldo',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Colors.white.withValues(alpha: 0.9),
+                  fontSize: 16,
                 ),
           ),
           const SizedBox(height: 8),
@@ -131,9 +148,20 @@ class _MonthlySummaryCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Ringkasan $month',
-              style: Theme.of(context).textTheme.titleMedium,
+            Text.rich(
+              TextSpan(
+                style: Theme.of(context).textTheme.titleMedium,
+                children: [
+                  const TextSpan(text: 'Ringkasan '),
+                  TextSpan(
+                    text: month,
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             summaryAsync.when(
@@ -197,15 +225,21 @@ class _SummaryItem extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 18),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 18),
+              const SizedBox(width: 6),
+              Text(label, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
           const SizedBox(height: 6),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 2),
           Text(
             'Rp ${_format(value)}',
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.w700,
+              fontSize: 18,
             ),
           ),
         ],
@@ -272,7 +306,7 @@ class _AccountTile extends ConsumerWidget {
         subtitle: Text(AccountTypeUi.label(account.type)),
         trailing: Text(
           'Rp ${_format(account.balance)}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
         ),
       ),
     );
@@ -349,8 +383,12 @@ class _ObligationTile extends ConsumerWidget {
           ),
         ),
         trailing: Text(
-          obligation.amountFormatted,
-          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          '${obligation.isReceivable ? '+' : '-'}Rp ${_format(obligation.amount)}',
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
         ),
         onTap: () => context.push('/obligations/${obligation.id}', extra: obligation),
       ),
@@ -421,8 +459,12 @@ class _RecentTile extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         trailing: Text(
-          transaction.amountFormatted,
-          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          '${transaction.isIncome || transaction.isInitialBalance ? '+' : '-'}Rp ${_format(transaction.amount)}',
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
         ),
         onTap: () => context.push('/transactions/${transaction.id}', extra: transaction),
       ),

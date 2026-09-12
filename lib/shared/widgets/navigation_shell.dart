@@ -22,7 +22,7 @@ class NavigationShellScaffold extends StatelessWidget {
         selectedIndex: shell.currentIndex,
         onDestinationSelected: (index) => shell.goBranch(
           index,
-          initialLocation: index == shell.currentIndex,
+          initialLocation: true,
         ),
         destinations: const [
           NavigationDestination(

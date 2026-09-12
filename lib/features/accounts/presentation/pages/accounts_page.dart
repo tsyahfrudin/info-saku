@@ -43,11 +43,6 @@ class _AccountList extends StatelessWidget {
         icon: Icons.account_balance_wallet_outlined,
         title: 'Belum ada akun',
         subtitle: 'Tambahkan akun pertama kamu untuk mulai mencatat',
-        action: FilledButton.icon(
-          onPressed: () => context.push('/accounts/add'),
-          icon: const Icon(Icons.add),
-          label: const Text('Tambah Akun'),
-        ),
       );
     }
     return ListView.builder(

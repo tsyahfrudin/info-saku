@@ -77,6 +77,7 @@ class _TransferTile extends ConsumerWidget {
           style: const TextStyle(
             color: AppColors.secondary,
             fontWeight: FontWeight.w700,
+            fontSize: 18,
           ),
         ),
         onTap: () => context.push('/transfers/${transfer.id}'),

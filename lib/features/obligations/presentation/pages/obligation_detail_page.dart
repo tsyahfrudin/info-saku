@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/notification/notification_providers.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../domain/entities/obligation_entity.dart';
 import '../../domain/entities/obligation_enums.dart';
 import '../providers/obligation_providers.dart';
@@ -70,7 +71,7 @@ class ObligationDetailPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    obligation.amountFormatted,
+                    '${obligation.isReceivable ? '+' : '-'}${CurrencyFormatter.format(obligation.amount)}',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                           color: typeColor,
                           fontWeight: FontWeight.w800,

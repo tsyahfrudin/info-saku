@@ -43,12 +43,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             tooltip: 'Riwayat transfer',
             onPressed: () => context.push('/transfers'),
           ),
-          IconButton(
-            icon: const Icon(Icons.add),
-            tooltip: 'Tambah transaksi',
-            onPressed: () => context.push('/transactions/add'),
-          ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.push('/transactions/add'),
+        tooltip: 'Tambah transaksi',
+        child: const Icon(Icons.add),
       ),
       body: Column(
         children: [
@@ -84,11 +84,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                     subtitle: _filter == _TransactionFilter.all
                         ? 'Tambahkan pemasukan atau pengeluaran pertama kamu'
                         : 'Belum ada data untuk filter ini',
-                    action: FilledButton.icon(
-                      onPressed: () => context.push('/transactions/add'),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Tambah Transaksi'),
-                    ),
                   );
                 }
                 return ListView.builder(
@@ -135,14 +130,23 @@ class _TransactionTile extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         trailing: Text(
-          transaction.amountFormatted,
+          '${transaction.isIncome || transaction.isInitialBalance ? '+' : '-'}Rp ${_format(transaction.amount)}',
           style: TextStyle(
             color: color,
             fontWeight: FontWeight.w700,
+            fontSize: 18,
           ),
         ),
         onTap: () => context.push('/transactions/${transaction.id}', extra: transaction),
       ),
     );
   }
+}
+
+String _format(double value) {
+  return NumberFormat.currency(
+    locale: 'id',
+    symbol: '',
+    decimalDigits: value == value.roundToDouble() ? 0 : 2,
+  ).format(value).trim();
 }

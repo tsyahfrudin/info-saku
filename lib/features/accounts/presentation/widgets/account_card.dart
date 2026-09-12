@@ -40,6 +40,7 @@ class AccountCard extends StatelessWidget {
         trailing: Text(
           CurrencyFormatter.format(account.balance),
           style: theme.textTheme.titleMedium?.copyWith(
+            fontSize: 18,
             fontWeight: FontWeight.w700,
             color: account.balance >= 0
                 ? theme.colorScheme.primary

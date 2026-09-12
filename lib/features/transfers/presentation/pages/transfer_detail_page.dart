@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../domain/entities/transfer_entity.dart';
 import '../providers/transfer_providers.dart';
 
@@ -63,7 +64,7 @@ class TransferDetailPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    transfer.amountFormatted,
+                    CurrencyFormatter.format(transfer.amount),
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                           color: AppColors.secondary,
                           fontWeight: FontWeight.w800,

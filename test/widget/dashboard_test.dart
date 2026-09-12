@@ -108,8 +108,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Transaksi Terakhir'), findsOneWidget);
-    expect(find.text('- 200000'), findsOneWidget);
-    expect(find.text('+ 500000'), findsOneWidget);
+    expect(find.text('-Rp 200.000'), findsOneWidget);
+    expect(find.text('+Rp 500.000'), findsOneWidget);
 
     // Unmount provider & flush timer drift agar tak ada pending timer.
     await tester.pumpWidget(const SizedBox());
