@@ -9,9 +9,13 @@ class TransferRepositoryImpl implements TransferRepository {
   final TransferLocalDataSource _dataSource;
 
   @override
-  Stream<List<TransferEntity>> watchTransfers() {
+  Stream<List<TransferEntity>> watchTransfers({
+    int? accountId,
+    int? year,
+    int? month,
+  }) {
     return _dataSource
-        .watchDetails()
+        .watchDetails(accountId: accountId, year: year, month: month)
         .map((rows) => rows.map(_mapDetail).toList());
   }
 

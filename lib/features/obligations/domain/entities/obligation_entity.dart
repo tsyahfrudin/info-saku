@@ -10,6 +10,7 @@ class ObligationEntity {
     this.dueDate,
     this.reminderDays = 0,
     this.repeatType = ObligationRepeat.none,
+    this.lastRolloverPeriod,
     this.note,
   });
 
@@ -21,6 +22,9 @@ class ObligationEntity {
   final int reminderDays;
   final ObligationRepeat repeatType;
   final ObligationStatus status;
+
+  /// Periode terakhir (format `YYYY-MM`) saat rollover berulang diproses.
+  final String? lastRolloverPeriod;
   final String? note;
 
   bool get isPaid => status == ObligationStatus.paid;

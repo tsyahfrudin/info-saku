@@ -22,11 +22,34 @@ class ObligationLocalDataSource {
     await _daos.obligations.update(dto.toCompanion());
   }
 
-  Future<void> updateStatus(int id, ObligationStatus status) {
+  Future<void> updateStatus(
+    int id,
+    ObligationStatus status, {
+    String? lastRolloverPeriod,
+  }) {
     return _daos.obligations.update(
       ObligationsCompanion(
         id: Value(id),
         status: Value(status.value),
+        lastRolloverPeriod: lastRolloverPeriod == null
+            ? const Value.absent()
+            : Value(lastRolloverPeriod),
+      ),
+    );
+  }
+
+  Future<void> updateRecurrence({
+    required int id,
+    required DateTime dueDate,
+    required ObligationStatus status,
+    required String lastRolloverPeriod,
+  }) {
+    return _daos.obligations.update(
+      ObligationsCompanion(
+        id: Value(id),
+        dueDate: Value(dueDate),
+        status: Value(status.value),
+        lastRolloverPeriod: Value(lastRolloverPeriod),
       ),
     );
   }
@@ -44,6 +67,7 @@ class ObligationDto {
     this.reminderDays,
     this.repeatType,
     this.status,
+    this.lastRolloverPeriod,
     this.note,
   });
 
@@ -55,6 +79,7 @@ class ObligationDto {
   final int? reminderDays;
   final ObligationRepeat? repeatType;
   final ObligationStatus? status;
+  final String? lastRolloverPeriod;
   final String? note;
 
   ObligationsCompanion toCompanion() {
@@ -68,6 +93,7 @@ class ObligationDto {
       reminderDays: Value(reminderDays ?? 0),
       repeatType: Value(repeatType?.value),
       status: Value(status?.value ?? ObligationStatus.upcoming.value),
+      lastRolloverPeriod: Value(lastRolloverPeriod),
       note: Value(note),
       createdAt: isNew ? Value(DateTime.now()) : const Value.absent(),
     );

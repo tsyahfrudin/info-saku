@@ -2,6 +2,7 @@ import '../../../../core/database/app_database.dart';
 import '../../domain/entities/obligation_entity.dart';
 import '../../domain/entities/obligation_enums.dart';
 import '../../domain/repositories/obligation_repository.dart';
+import '../../domain/services/obligation_recurrence_service.dart';
 import '../datasources/obligation_local_data_source.dart';
 
 class ObligationRepositoryImpl implements ObligationRepository {
@@ -31,6 +32,7 @@ class ObligationRepositoryImpl implements ObligationRepository {
     int reminderDays = 0,
     ObligationRepeat repeatType = ObligationRepeat.none,
     ObligationStatus status = ObligationStatus.upcoming,
+    String? lastRolloverPeriod,
     String? note,
   }) {
     return _dataSource.insert(
@@ -42,6 +44,7 @@ class ObligationRepositoryImpl implements ObligationRepository {
         reminderDays: reminderDays,
         repeatType: repeatType,
         status: status,
+        lastRolloverPeriod: lastRolloverPeriod,
         note: note,
       ),
     );
@@ -57,6 +60,7 @@ class ObligationRepositoryImpl implements ObligationRepository {
     int reminderDays = 0,
     ObligationRepeat repeatType = ObligationRepeat.none,
     ObligationStatus status = ObligationStatus.upcoming,
+    String? lastRolloverPeriod,
     String? note,
   }) {
     return _dataSource.update(
@@ -69,14 +73,35 @@ class ObligationRepositoryImpl implements ObligationRepository {
         reminderDays: reminderDays,
         repeatType: repeatType,
         status: status,
+        lastRolloverPeriod: lastRolloverPeriod,
         note: note,
       ),
     );
   }
 
   @override
+  Future<void> updateRecurrence({
+    required int id,
+    required DateTime dueDate,
+    required ObligationStatus status,
+    required String lastRolloverPeriod,
+  }) {
+    return _dataSource.updateRecurrence(
+      id: id,
+      dueDate: dueDate,
+      status: status,
+      lastRolloverPeriod: lastRolloverPeriod,
+    );
+  }
+
+  @override
   Future<void> markPaid(int id) {
-    return _dataSource.updateStatus(id, ObligationStatus.paid);
+    return _dataSource.updateStatus(
+      id,
+      ObligationStatus.paid,
+      lastRolloverPeriod:
+          ObligationRecurrenceService.periodKey(DateTime.now()),
+    );
   }
 
   @override
@@ -92,6 +117,7 @@ class ObligationRepositoryImpl implements ObligationRepository {
       reminderDays: row.reminderDays,
       repeatType: ObligationRepeat.fromValue(row.repeatType),
       status: ObligationStatus.fromValue(row.status),
+      lastRolloverPeriod: row.lastRolloverPeriod,
       note: row.note,
     );
   }

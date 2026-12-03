@@ -1,7 +1,11 @@
 import '../entities/transfer_entity.dart';
 
 abstract class TransferRepository {
-  Stream<List<TransferEntity>> watchTransfers();
+  Stream<List<TransferEntity>> watchTransfers({
+    int? accountId,
+    int? year,
+    int? month,
+  });
 
   Future<TransferEntity?> getTransferById(int id);
 

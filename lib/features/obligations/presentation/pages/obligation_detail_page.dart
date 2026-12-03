@@ -11,6 +11,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../domain/entities/obligation_entity.dart';
 import '../../domain/entities/obligation_enums.dart';
 import '../providers/obligation_providers.dart';
+import '../providers/obligations_stream_provider.dart';
 import '../widgets/obligation_ui.dart';
 
 class ObligationDetailPage extends ConsumerWidget {
@@ -23,6 +24,10 @@ class ObligationDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final obligation = ref
+            .watch(obligationByIdProvider(this.obligation.id))
+            .valueOrNull ??
+        this.obligation;
     final typeColor = ObligationTypeUi.color(obligation.type);
     final status = obligation.effectiveStatus;
 

@@ -101,6 +101,7 @@ class _ObligationFormPageState extends ConsumerState<ObligationFormPage> {
           reminderDays: reminderDays,
           repeatType: _repeat,
           status: widget.obligation!.status,
+          lastRolloverPeriod: widget.obligation!.lastRolloverPeriod,
           note: _noteController.text.trim().isEmpty
               ? null
               : _noteController.text.trim(),

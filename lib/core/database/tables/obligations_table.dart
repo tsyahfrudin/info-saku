@@ -11,6 +11,7 @@ class Obligations extends Table {
   IntColumn get reminderDays => integer().withDefault(const Constant(0))();
   TextColumn get repeatType => text().nullable()();
   TextColumn get status => text()();
+  TextColumn get lastRolloverPeriod => text().nullable()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 }

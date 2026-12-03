@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/notification/notification_providers.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/status_widgets.dart';
 import '../../domain/entities/obligation_entity.dart';
 import '../../domain/entities/obligation_enums.dart';
+import '../providers/obligation_providers.dart';
 import '../providers/obligations_stream_provider.dart';
 import '../widgets/obligation_ui.dart';
 
@@ -31,6 +36,17 @@ class _ObligationsPageState extends ConsumerState<ObligationsPage> {
   var _filter = _ObligationFilter.all;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await ref.read(refreshRecurringObligationsProvider)();
+      if (mounted) {
+        unawaited(ref.read(reminderCoordinatorProvider).syncAll());
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final obligationsAsync =
         ref.watch(obligationsStreamProvider(_filter.type));
@@ -46,6 +62,7 @@ class _ObligationsPageState extends ConsumerState<ObligationsPage> {
       ),
       body: Column(
         children: [
+          const _ObligationSummaryCard(),
           SizedBox(
             width: double.infinity,
             child: SingleChildScrollView(
@@ -90,6 +107,114 @@ class _ObligationsPageState extends ConsumerState<ObligationsPage> {
                 );
               },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ObligationSummaryCard extends ConsumerWidget {
+  const _ObligationSummaryCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summaryAsync = ref.watch(obligationSummaryProvider);
+
+    return summaryAsync.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: LinearProgressIndicator(),
+      ),
+      error: (error, _) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: Text('Gagal memuat ringkasan: $error'),
+      ),
+      data: (summary) => Card(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Periode ${DateFormat('MMMM yyyy').format(summary.period)}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _SummaryStat(
+                      label: 'Total',
+                      value: summary.total,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _SummaryStat(
+                      label: 'Sudah Terbayar',
+                      value: summary.paid,
+                      color: AppColors.income,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _SummaryStat(
+                      label: 'Belum Dibayar',
+                      value: summary.unpaid,
+                      color: AppColors.expense,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryStat extends StatelessWidget {
+  const _SummaryStat({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final double value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Rp ${_format(value)}',
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

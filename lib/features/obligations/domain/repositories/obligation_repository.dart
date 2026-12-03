@@ -14,6 +14,7 @@ abstract class ObligationRepository {
     int reminderDays = 0,
     ObligationRepeat repeatType = ObligationRepeat.none,
     ObligationStatus status = ObligationStatus.upcoming,
+    String? lastRolloverPeriod,
     String? note,
   });
 
@@ -26,7 +27,15 @@ abstract class ObligationRepository {
     int reminderDays = 0,
     ObligationRepeat repeatType = ObligationRepeat.none,
     ObligationStatus status = ObligationStatus.upcoming,
+    String? lastRolloverPeriod,
     String? note,
+  });
+
+  Future<void> updateRecurrence({
+    required int id,
+    required DateTime dueDate,
+    required ObligationStatus status,
+    required String lastRolloverPeriod,
   });
 
   Future<void> markPaid(int id);

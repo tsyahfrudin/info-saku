@@ -11,8 +11,9 @@ import '../../../obligations/domain/entities/obligation_entity.dart';
 import '../../../obligations/presentation/providers/obligations_stream_provider.dart';
 import '../../../obligations/presentation/widgets/obligation_ui.dart';
 import '../../../transactions/domain/entities/transaction_entity.dart';
-import '../../../transactions/presentation/providers/transactions_stream_provider.dart';
+import '../../../transactions/presentation/providers/ledger_provider.dart';
 import '../../../transactions/presentation/widgets/transaction_type_ui.dart';
+import '../../../transfers/domain/entities/transfer_entity.dart';
 import '../../../dashboard/presentation/providers/dashboard_stream_providers.dart';
 import '../../../../shared/widgets/status_widgets.dart';
 
@@ -248,11 +249,18 @@ class _SummaryItem extends StatelessWidget {
   }
 }
 
-class _AccountList extends ConsumerWidget {
+class _AccountList extends ConsumerStatefulWidget {
   const _AccountList();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AccountList> createState() => _AccountListState();
+}
+
+class _AccountListState extends ConsumerState<_AccountList> {
+  bool _showAll = false;
+
+  @override
+  Widget build(BuildContext context) {
     final accountsAsync = ref.watch(accountsStreamProvider);
 
     return accountsAsync.when(
@@ -273,10 +281,29 @@ class _AccountList extends ConsumerWidget {
             ),
           );
         }
+        final visible = _showAll ? accounts : [accounts.first];
         return Column(
-          children: accounts
-              .map((account) => _AccountTile(account: account))
-              .toList(),
+          children: [
+            ...visible.map((account) => _AccountTile(account: account)),
+            if (accounts.length > 1)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => setState(() => _showAll = !_showAll),
+                    icon: Icon(
+                      _showAll ? Icons.expand_less : Icons.expand_more,
+                    ),
+                    label: Text(
+                      _showAll
+                          ? 'Sembunyikan'
+                          : 'Lihat semua (${accounts.length - 1} lainnya)',
+                    ),
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );
@@ -401,17 +428,18 @@ class _RecentTransactions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final transactionsAsync = ref.watch(transactionsStreamProvider(const TransactionFilter()));
+    const filter = LedgerFilter();
+    final ledgerAsync = ref.watch(ledgerProvider(filter));
 
-    return transactionsAsync.when(
+    return ledgerAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(16),
         child: SharedLoading(),
       ),
       error: (error, _) =>
-          SharedErrorView(error: error, onRetry: () => ref.invalidate(transactionsStreamProvider(const TransactionFilter()))),
-      data: (transactions) {
-        if (transactions.isEmpty) {
+          SharedErrorView(error: error, onRetry: () => ref.invalidate(ledgerProvider(filter))),
+      data: (entries) {
+        if (entries.isEmpty) {
           return const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: SharedEmptyState(
@@ -420,11 +448,14 @@ class _RecentTransactions extends ConsumerWidget {
             ),
           );
         }
-        final recent = transactions.take(5).toList();
+        final recent = entries.take(5).toList();
         return Column(
-          children: recent
-              .map((transaction) => _RecentTile(transaction: transaction))
-              .toList(),
+          children: recent.map((entry) {
+            if (entry.isTransfer) {
+              return _RecentTransferTile(transfer: entry.transfer!);
+            }
+            return _RecentTile(transaction: entry.transaction!);
+          }).toList(),
         );
       },
     );
@@ -471,6 +502,46 @@ class _RecentTile extends ConsumerWidget {
           ),
         ),
         onTap: () => context.push('/transactions/${transaction.id}', extra: transaction),
+      ),
+    );
+  }
+}
+
+class _RecentTransferTile extends ConsumerWidget {
+  const _RecentTransferTile({required this.transfer});
+
+  final TransferEntity transfer;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final date = DateFormat('d MMM').format(transfer.transferDate);
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        leading: CircleAvatar(
+          backgroundColor: AppColors.secondary.withValues(alpha: 0.15),
+          child: const Icon(
+            Icons.swap_horiz,
+            color: AppColors.secondary,
+            size: 20,
+          ),
+        ),
+        title: Text('${transfer.fromAccountName} → ${transfer.toAccountName}'),
+        subtitle: Text(
+          'Transfer · $date',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        trailing: Text(
+          'Rp ${_format(transfer.amount)}',
+          style: const TextStyle(
+            color: AppColors.secondary,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
+        ),
+        onTap: () => context.push('/transfers/${transfer.id}', extra: transfer),
       ),
     );
   }

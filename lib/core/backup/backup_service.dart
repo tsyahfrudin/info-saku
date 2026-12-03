@@ -210,6 +210,7 @@ class BackupService {
       reminderDays: Value(j['reminderDays'] as int),
       repeatType: Value(j['repeatType'] as String?),
       status: Value(j['status'] as String),
+      lastRolloverPeriod: Value(j['lastRolloverPeriod'] as String?),
       note: Value(j['note'] as String?),
       createdAt: Value(DateTime.parse(j['createdAt'] as String)),
     );
@@ -275,6 +276,7 @@ class BackupService {
         'reminderDays': r.reminderDays,
         'repeatType': r.repeatType,
         'status': r.status,
+        'lastRolloverPeriod': r.lastRolloverPeriod,
         'note': r.note,
         'createdAt': r.createdAt.toIso8601String(),
       };

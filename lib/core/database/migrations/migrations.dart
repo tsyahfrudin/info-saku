@@ -1,9 +1,12 @@
 // InfoSaku Database Migration Strategy
 //
-// Current schemaVersion: 1
+// Current schemaVersion: 2
+//
+// Riwayat:
+//   Version 1: skema awal
+//   Version 2: obligations.last_rollover_period (rollover kewajiban berulang)
 //
 // Future versions (dari InfoSaku_Database_Drift_Schema_v1.md):
-//   Version 2: transaction_attachment
 //   Version 3: budget
 //   Version 4: sync_metadata
 //

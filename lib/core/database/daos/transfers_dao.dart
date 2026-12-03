@@ -12,7 +12,11 @@ class TransfersDao {
     return query.watch();
   }
 
-  Stream<List<TransferDetail>> watchWithDetails() {
+  Stream<List<TransferDetail>> watchWithDetails({
+    int? accountId,
+    DateTime? start,
+    DateTime? end,
+  }) {
     final fromAlias = db.accounts.createAlias('from_account');
     final toAlias = db.accounts.createAlias('to_account');
 
@@ -24,6 +28,19 @@ class TransfersDao {
       innerJoin(toAlias, toAlias.id.equalsExp(db.transfers.toAccountId)),
     ])
       ..orderBy([OrderingTerm.desc(db.transfers.transferDate)]);
+
+    if (accountId != null) {
+      query.where(
+        db.transfers.fromAccountId.equals(accountId) |
+            db.transfers.toAccountId.equals(accountId),
+      );
+    }
+    if (start != null) {
+      query.where(db.transfers.transferDate.isBiggerOrEqualValue(start));
+    }
+    if (end != null) {
+      query.where(db.transfers.transferDate.isSmallerThanValue(end));
+    }
 
     return query.watch().map((rows) {
       return rows.map((row) {

@@ -9,8 +9,26 @@ class TransferLocalDataSource {
 
   final DaoSet _daos;
 
-  Stream<List<TransferDetail>> watchDetails() {
-    return _daos.transfers.watchWithDetails();
+  Stream<List<TransferDetail>> watchDetails({
+    int? accountId,
+    int? year,
+    int? month,
+  }) {
+    return _daos.transfers.watchWithDetails(
+      accountId: accountId,
+      start: _startOfPeriod(year, month),
+      end: _endOfPeriod(year, month),
+    );
+  }
+
+  DateTime? _startOfPeriod(int? year, int? month) {
+    if (year == null) return null;
+    return DateTime(year, month ?? 1, 1);
+  }
+
+  DateTime? _endOfPeriod(int? year, int? month) {
+    if (year == null) return null;
+    return DateTime(year, (month ?? 1) + 1, 1);
   }
 
   Future<TransferDetail?> getById(int id) {

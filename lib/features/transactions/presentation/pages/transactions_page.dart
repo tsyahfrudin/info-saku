@@ -3,24 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/database/enums/account_type.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/status_widgets.dart';
 import '../../../accounts/presentation/providers/accounts_stream_provider.dart';
 import '../../../accounts/presentation/widgets/account_type_ui.dart';
+import '../../../transfers/domain/entities/transfer_entity.dart';
 import '../../domain/entities/transaction_entity.dart';
-import '../providers/transactions_stream_provider.dart';
+import '../providers/ledger_provider.dart';
 import '../widgets/transaction_type_ui.dart';
-
-enum _TransactionFilter {
-  all('Semua', null),
-  income('Pemasukan', TransactionType.income),
-  expense('Pengeluaran', TransactionType.expense);
-
-  const _TransactionFilter(this.label, this.type);
-  final String label;
-  final TransactionType? type;
-}
 
 class TransactionsPage extends ConsumerStatefulWidget {
   const TransactionsPage({super.key});
@@ -30,7 +20,7 @@ class TransactionsPage extends ConsumerStatefulWidget {
 }
 
 class _TransactionsPageState extends ConsumerState<TransactionsPage> {
-  var _typeFilter = _TransactionFilter.all;
+  var _mode = LedgerFilterMode.all;
   late int _year;
   late int _month;
   int? _accountId;
@@ -43,8 +33,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     _month = now.month;
   }
 
-  TransactionFilter get _filter => TransactionFilter(
-        type: _typeFilter.type,
+  LedgerFilter get _filter => LedgerFilter(
+        mode: _mode,
         accountId: _accountId,
         year: _year,
         month: _month,
@@ -52,19 +42,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final transactionsAsync = ref.watch(transactionsStreamProvider(_filter));
+    final ledgerAsync = ref.watch(ledgerProvider(_filter));
     final accountsAsync = ref.watch(accountsStreamProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Transaksi'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.swap_horiz),
-            tooltip: 'Riwayat transfer',
-            onPressed: () => context.push('/transfers'),
-          ),
-        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/transactions/add'),
@@ -75,19 +58,25 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: SegmentedButton<_TransactionFilter>(
-              segments: _TransactionFilter.values
-                  .map(
-                    (f) => ButtonSegment(
-                      value: f,
-                      label: Text(f.label),
-                    ),
-                  )
-                  .toList(),
-              selected: {_typeFilter},
-              onSelectionChanged: (selection) {
-                setState(() => _typeFilter = selection.first);
-              },
+            child: SizedBox(
+              width: double.infinity,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SegmentedButton<LedgerFilterMode>(
+                  segments: LedgerFilterMode.values
+                      .map(
+                        (mode) => ButtonSegment(
+                          value: mode,
+                          label: Text(_modeLabel(mode)),
+                        ),
+                      )
+                      .toList(),
+                  selected: {_mode},
+                  onSelectionChanged: (selection) {
+                    setState(() => _mode = selection.first);
+                  },
+                ),
+              ),
             ),
           ),
           Padding(
@@ -189,28 +178,31 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             ),
           ),
           Expanded(
-            child: transactionsAsync.when(
+            child: ledgerAsync.when(
               loading: () => const SharedLoading(),
               error: (error, _) => SharedErrorView(
                 error: error,
-                onRetry: () => ref.invalidate(transactionsStreamProvider(_filter)),
+                onRetry: () => ref.invalidate(ledgerProvider(_filter)),
               ),
-              data: (transactions) {
-                if (transactions.isEmpty) {
+              data: (entries) {
+                if (entries.isEmpty) {
                   return SharedEmptyState(
                     icon: Icons.receipt_long_outlined,
                     title: 'Belum ada transaksi',
-                    subtitle: _typeFilter == _TransactionFilter.all
-                        ? 'Tambahkan pemasukan atau pengeluaran pertama kamu'
+                    subtitle: _mode == LedgerFilterMode.all
+                        ? 'Tambahkan pemasukan, pengeluaran, atau transfer pertama kamu'
                         : 'Belum ada data untuk filter ini',
                   );
                 }
                 return ListView.builder(
                   padding: const EdgeInsets.only(bottom: 24),
-                  itemCount: transactions.length,
+                  itemCount: entries.length,
                   itemBuilder: (context, index) {
-                    final transaction = transactions[index];
-                    return _TransactionTile(transaction: transaction);
+                    final entry = entries[index];
+                    if (entry.isTransfer) {
+                      return _TransferTile(transfer: entry.transfer!);
+                    }
+                    return _TransactionTile(transaction: entry.transaction!);
                   },
                 );
               },
@@ -225,6 +217,15 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     final current = DateTime.now().year;
     return List.generate(6, (index) => current - 5 + index + 1);
   }
+}
+
+String _modeLabel(LedgerFilterMode mode) {
+  return switch (mode) {
+    LedgerFilterMode.all => 'Semua',
+    LedgerFilterMode.income => 'Pemasukan',
+    LedgerFilterMode.expense => 'Pengeluaran',
+    LedgerFilterMode.transfer => 'Transfer',
+  };
 }
 
 class _TransactionTile extends ConsumerWidget {
@@ -266,6 +267,45 @@ class _TransactionTile extends ConsumerWidget {
           ),
         ),
         onTap: () => context.push('/transactions/${transaction.id}', extra: transaction),
+      ),
+    );
+  }
+}
+
+class _TransferTile extends ConsumerWidget {
+  const _TransferTile({required this.transfer});
+
+  final TransferEntity transfer;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final date = DateFormat('d MMM yyyy').format(transfer.transferDate);
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: ListTile(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: AppColors.secondary.withValues(alpha: 0.4)),
+        ),
+        leading: CircleAvatar(
+          backgroundColor: AppColors.secondary.withValues(alpha: 0.15),
+          child: const Icon(Icons.swap_horiz, color: AppColors.secondary),
+        ),
+        title: Text('${transfer.fromAccountName} → ${transfer.toAccountName}'),
+        subtitle: Text(
+          'Transfer · $date',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        trailing: Text(
+          'Rp ${_format(transfer.amount)}',
+          style: const TextStyle(
+            color: AppColors.secondary,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
+        ),
+        onTap: () => context.push('/transfers/${transfer.id}', extra: transfer),
       ),
     );
   }

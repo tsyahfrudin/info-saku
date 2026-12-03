@@ -20,8 +20,6 @@ import '../../features/transactions/presentation/pages/transaction_form_page.dar
 import '../../features/transactions/presentation/pages/transactions_page.dart';
 import '../../features/transfers/domain/entities/transfer_entity.dart';
 import '../../features/transfers/presentation/pages/transfer_detail_page.dart';
-import '../../features/transfers/presentation/pages/transfer_form_page.dart';
-import '../../features/transfers/presentation/pages/transfers_page.dart';
 import '../../shared/widgets/navigation_shell.dart';
 import '../../shared/widgets/splash_page.dart';
 
@@ -54,31 +52,31 @@ abstract final class AppRouter {
       ),
       GoRoute(
         path: '/transfers',
-        builder: (context, state) => const TransfersPage(),
-        routes: [
-          GoRoute(
-            path: 'add',
-            builder: (context, state) => const TransferFormPage(),
-          ),
-          GoRoute(
-            path: 'edit/:id',
-            builder: (context, state) {
-              return TransferFormPage(
-                transfer: state.extra as TransferEntity?,
-                key: ValueKey('transfer_edit_${state.pathParameters['id']}'),
-              );
-            },
-          ),
-          GoRoute(
-            path: ':id',
-            builder: (context, state) {
-              return TransferDetailPage(
-                transfer: state.extra as TransferEntity,
-                key: ValueKey('transfer_detail_${state.pathParameters['id']}'),
-              );
-            },
-          ),
-        ],
+        redirect: (context, state) => '/transactions',
+      ),
+      GoRoute(
+        path: '/transfers/add',
+        builder: (context, state) => const TransactionFormPage(
+          initialTransfer: true,
+        ),
+      ),
+      GoRoute(
+        path: '/transfers/edit/:id',
+        builder: (context, state) {
+          return TransactionFormPage(
+            transfer: state.extra as TransferEntity?,
+            key: ValueKey('transfer_edit_${state.pathParameters['id']}'),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/transfers/:id',
+        builder: (context, state) {
+          return TransferDetailPage(
+            transfer: state.extra as TransferEntity,
+            key: ValueKey('transfer_detail_${state.pathParameters['id']}'),
+          );
+        },
       ),
       GoRoute(
         path: '/backup',
